@@ -36,7 +36,7 @@ struct DeckAction: Identifiable, Codable {
         socket?.receive { [weak self] result in
             guard let self else { return }
             if case .success(.string(let text)) = result, let data = text.data(using: .utf8), let object = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
-                Task { @MainActor in self.status = object["type"] == "paired" ? "Paired securely with PC" : (object["message"] ?? object["type"] ?? "Connected") }
+                Task { @MainActor in self.status = object["type"] == "paired" ? "Paired with PC" : (object["message"] ?? object["type"] ?? "Connected") }
             }
             self.receive()
         }
