@@ -9,7 +9,7 @@ Turn an iPhone or iPad into a customizable local control deck for Windows.
 - Four built-in profiles: Basic, Gaming, Streaming, and Productivity.
 - User-created macros built only from supported actions.
 - Searchable command deck and six-digit local pairing.
-- OBS launch shortcut when OBS Studio is installed.
+- OBS launch shortcut when OBS Studio is installed.\n- OBS WebSocket v5 controls: start/stop recording, start/stop streaming, toggle Mic/Aux mute, switch scenes, and toggle Studio Mode.\n- OBS scene navigation reads the current scene list and selects the adjacent scene; it does not assume scene names.
 
 ## Repository layout
 - `ios/HaiderStreamDeck`: SwiftUI iOS/iPadOS client.
