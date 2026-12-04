@@ -1,0 +1,13 @@
+.DS_Store
+DerivedData/
+.build/
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.ipa
+*.xcarchive/
+*.mobileprovision
+*.p12
+Secrets.xcconfig
