@@ -1,29 +1,39 @@
 # HAIDER STREAM DECK ULTIMATE
 
-Turn an iPhone, iPad, or browser into a secure local control deck for Windows.
+Turn an iPhone or iPad into a customizable local control deck for Windows.
+
+## Features in this build
+- Volume and media controls.
+- Windows lock, Notepad, Calculator, File Explorer, default browser, Task Manager, and Settings shortcuts.
+- Screenshot and show-desktop commands.
+- Four built-in profiles: Basic, Gaming, Streaming, and Productivity.
+- User-created macros built only from supported actions.
+- Searchable command deck and six-digit local pairing.
+- OBS launch shortcut when OBS Studio is installed.
 
 ## Repository layout
 - `ios/HaiderStreamDeck`: SwiftUI iOS/iPadOS client.
 - `windows/HaiderStreamDeck.Companion`: Windows companion and local WebSocket server.
 - `web/`: responsive dashboard starter.
-- `.github/workflows/`: Windows EXE and iOS IPA build workflows.
+- `.github/workflows/`: Windows companion and unsigned iOS IPA builds.
 
-## Current foundation
-This repository starts with a secure-pairing-oriented local-network foundation. The Windows companion exposes a local WebSocket endpoint and a one-time pairing code; the iOS app can connect to a companion by IP/port. Do not expose the companion port to the public internet.
+## Build and install the IPA without a paid P12
+The **Build unsigned iOS IPA for AltStore** workflow builds an unsigned IPA without certificate secrets. Download the artifact from GitHub Actions, then import it into AltStore or SideStore so it can be signed with your Apple ID. Free Apple ID signing normally requires refreshing about every 7 days. An unsigned IPA cannot be installed directly.
 
-## Build
-### Windows
+See [docs/INSTALL_WITH_ALTSTORE.md](docs/INSTALL_WITH_ALTSTORE.md) for complete installation and pairing steps.
+
+## Windows companion
 Open `windows/HaiderStreamDeck.sln` in Visual Studio 2022, or run:
 ```powershell
 dotnet publish windows/HaiderStreamDeck.Companion/HaiderStreamDeck.Companion.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-### iOS
-Open `ios/HaiderStreamDeck/HaiderStreamDeck.xcodeproj` in Xcode on macOS. For a signed IPA, configure the repository secrets documented in `.github/workflows/build-ipa.yml`.
+Download the Windows EXE artifact from the **Build Windows Companion** workflow.
 
-## GitHub Actions
-- **Build Windows EXE** runs on push and can be started manually.
-- **Build iOS IPA** requires Apple signing credentials and a macOS runner.
+## Integrations not yet implemented
+- OBS scene switching, recording, and streaming controls require an OBS WebSocket integration.
+- AI features require a provider API connection and secure key storage.
+- The web dashboard remains a starter and is not yet a complete replacement for the native iOS client.
 
 ## Security
-The starter intentionally limits remote commands to an explicit allowlist. Arbitrary CMD/PowerShell execution is not enabled. Add narrowly scoped, user-confirmed actions before expanding the command surface.
+The companion exposes a local WebSocket endpoint on port 8765. The current transport is not encrypted. Use only on a trusted private Wi-Fi network; never expose the port to the public internet. The companion accepts a limited allowlist and does not execute arbitrary CMD or PowerShell commands.
