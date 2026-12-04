@@ -137,16 +137,81 @@ internal static class Program
             case "obs-start-stream": ObsRequest("StartStream"); break;
             case "obs-stop-stream": ObsRequest("StopStream"); break;
             case "obs-toggle-mic": ObsToggleDefaultMic(); break;
-            case "obs-next-scene": ObsRequest("NextScene"); break;
-            case "obs-previous-scene": ObsRequest("PreviousScene"); break;
-            case "obs-studio-mode": ObsRequest("SetStudioModeEnabled", new { studioModeEnabled = true }); break;
+            case "obs-next-scene": ObsNavigateScene(1); break;
+            case "obs-previous-scene": ObsNavigateScene(-1); break;
+            case "obs-studio-mode": ObsToggleStudioMode(); break;
             default:
                 throw new InvalidOperationException("Action is not in the approved allowlist.");
         }
     }
 
  
-    private static void ObsRequest(string requestType, object? requestData = null)
+ 
+    private static (ClientWebSocket Client, JsonDocument Hello) ObsConnect()
+    {
+        var client = new ClientWebSocket();
+        client.ConnectAsync(new Uri(Environment.GetEnvironmentVariable("HAIDER_OBS_URL") ?? "ws://127.0.0.1:4455"), CancellationToken.None).GetAwaiter().GetResult();
+        var hello = JsonDocument.Parse(ReceiveObsMessage(client));
+        var data = hello.RootElement.GetProperty("d");
+        var identify = new Dictionary<string, object?> { ["rpcVersion"] = 1 };
+        if (data.TryGetProperty("authentication", out var auth)) {
+            var password = Environment.GetEnvironmentVariable("HAIDER_OBS_PASSWORD") ?? "";
+            if (string.IsNullOrEmpty(password)) { client.Dispose(); hello.Dispose(); throw new InvalidOperationException("Set HAIDER_OBS_PASSWORD to your OBS WebSocket password."); }
+            var secret = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(password + auth.GetProperty("salt").GetString())));
+            identify["authentication"] = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(secret + auth.GetProperty("challenge").GetString())));
+        }
+        SendObsMessage(client, new { op = 1, d = identify });
+        _ = ReceiveObsMessage(client);
+        return (client, hello);
+    }
+
+    private static JsonDocument ObsCall(ClientWebSocket client, string requestType, object? requestData = null)
+    {
+        var requestId = Guid.NewGuid().ToString("N");
+        SendObsMessage(client, new { op = 6, d = new { requestType, requestId, requestData } });
+        while (true) {
+            var response = JsonDocument.Parse(ReceiveObsMessage(client));
+            var root = response.RootElement;
+            if (!root.TryGetProperty("op", out var op) || op.GetInt32() != 7) { response.Dispose(); continue; }
+            var d = root.GetProperty("d");
+            if (d.GetProperty("requestId").GetString() != requestId) { response.Dispose(); continue; }
+            var status = d.GetProperty("requestStatus");
+            if (!status.GetProperty("result").GetBoolean()) {
+                var comment = status.TryGetProperty("comment", out var cm) ? cm.GetString() : "OBS request failed";
+                response.Dispose();
+                throw new InvalidOperationException(comment);
+            }
+            return response;
+        }
+    }
+
+    private static void ObsNavigateScene(int direction)
+    {
+        var (client, hello) = ObsConnect();
+        using (hello)
+        using (client) {
+            using var list = ObsCall(client, "GetSceneList");
+            var d = list.RootElement.GetProperty("d").GetProperty("responseData");
+            var scenes = d.GetProperty("scenes").EnumerateArray().Select(s => s.GetProperty("sceneName").GetString() ?? "").ToList();
+            var current = d.GetProperty("currentProgramSceneName").GetString() ?? "";
+            var index = scenes.IndexOf(current);
+            if (scenes.Count == 0 || index < 0) throw new InvalidOperationException("No OBS scenes were found.");
+            var next = (index + direction + scenes.Count) % scenes.Count;
+            using var changed = ObsCall(client, "SetCurrentProgramScene", new { sceneName = scenes[next] });
+        }
+    }
+
+    private static void ObsToggleStudioMode()
+    {
+        var (client, hello) = ObsConnect();
+        using (hello)
+        using (client) {
+            using var state = ObsCall(client, "GetStudioModeEnabled");
+            var enabled = state.RootElement.GetProperty("d").GetProperty("responseData").GetProperty("studioModeEnabled").GetBoolean();
+            using var changed = ObsCall(client, "SetStudioModeEnabled", new { studioModeEnabled = !enabled });
+        }
+    }
+\n    private static void ObsRequest(string requestType, object? requestData = null)
     {
         using var client = new ClientWebSocket();
         client.ConnectAsync(new Uri(Environment.GetEnvironmentVariable("HAIDER_OBS_URL") ?? "ws://127.0.0.1:4455"), CancellationToken.None).GetAwaiter().GetResult();
