@@ -132,12 +132,97 @@ internal static class Program
                 Process.Start(new ProcessStartInfo("ms-settings:") { UseShellExecute = true });
                 break;
             case "open-obs": StartApp("obs64.exe"); break;
+            case "obs-start-recording": ObsRequest("StartRecord"); break;
+            case "obs-stop-recording": ObsRequest("StopRecord"); break;
+            case "obs-start-stream": ObsRequest("StartStream"); break;
+            case "obs-stop-stream": ObsRequest("StopStream"); break;
+            case "obs-toggle-mic": ObsToggleDefaultMic(); break;
+            case "obs-next-scene": ObsRequest("NextScene"); break;
+            case "obs-previous-scene": ObsRequest("PreviousScene"); break;
+            case "obs-studio-mode": ObsRequest("SetStudioModeEnabled", new { studioModeEnabled = true }); break;
             default:
                 throw new InvalidOperationException("Action is not in the approved allowlist.");
         }
     }
 
-    private static void StartApp(string executable)
+ 
+    private static void ObsRequest(string requestType, object? requestData = null)
+    {
+        using var client = new ClientWebSocket();
+        client.ConnectAsync(new Uri(Environment.GetEnvironmentVariable("HAIDER_OBS_URL") ?? "ws://127.0.0.1:4455"), CancellationToken.None).GetAwaiter().GetResult();
+        var hello = ReceiveObsMessage(client);
+        using var helloDoc = JsonDocument.Parse(hello);
+        var data = helloDoc.RootElement.GetProperty("d");
+        var identify = new Dictionary<string, object?> { ["rpcVersion"] = 1 };
+        if (data.TryGetProperty("authentication", out var auth))
+        {
+            var password = Environment.GetEnvironmentVariable("HAIDER_OBS_PASSWORD") ?? "";
+            if (string.IsNullOrEmpty(password)) throw new InvalidOperationException("Set HAIDER_OBS_PASSWORD to your OBS WebSocket password.");
+            var salt = auth.GetProperty("salt").GetString() ?? "";
+            var challenge = auth.GetProperty("challenge").GetString() ?? "";
+            var secret = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(password + salt)));
+            var response = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(secret + challenge)));
+            identify["authentication"] = response;
+        }
+        SendObsMessage(client, new { op = 1, d = identify });
+        _ = ReceiveObsMessage(client);
+        var requestId = Guid.NewGuid().ToString("N");
+        SendObsMessage(client, new { op = 6, d = new { requestType, requestId, requestData } });
+        var responseText = ReceiveObsMessage(client);
+        using var responseDoc = JsonDocument.Parse(responseText);
+        var responseData = responseDoc.RootElement.GetProperty("d");
+        if (responseData.TryGetProperty("requestStatus", out var status) &&
+            status.TryGetProperty("result", out var result) && !result.GetBoolean())
+        {
+            var comment = status.TryGetProperty("comment", out var c) ? c.GetString() : "OBS request failed";
+            throw new InvalidOperationException(comment);
+        }
+        client.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", CancellationToken.None).GetAwaiter().GetResult();
+    }
+
+    private static string ReceiveObsMessage(ClientWebSocket client)
+    {
+        var buffer = new byte[16384];
+        using var stream = new MemoryStream();
+        WebSocketReceiveResult result;
+        do {
+            result = client.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None).GetAwaiter().GetResult();
+            if (result.MessageType == WebSocketMessageType.Close) throw new InvalidOperationException("OBS closed the WebSocket connection.");
+            stream.Write(buffer, 0, result.Count);
+        } while (!result.EndOfMessage);
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    private static void SendObsMessage(ClientWebSocket client, object message)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(message);
+        client.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None).GetAwaiter().GetResult();
+    }
+
+    private static void ObsToggleDefaultMic()
+    {
+        using var client = new ClientWebSocket();
+        client.ConnectAsync(new Uri(Environment.GetEnvironmentVariable("HAIDER_OBS_URL") ?? "ws://127.0.0.1:4455"), CancellationToken.None).GetAwaiter().GetResult();
+        var hello = ReceiveObsMessage(client);
+        using var helloDoc = JsonDocument.Parse(hello);
+        var data = helloDoc.RootElement.GetProperty("d");
+        var identify = new Dictionary<string, object?> { ["rpcVersion"] = 1 };
+        if (data.TryGetProperty("authentication", out var auth)) {
+            var password = Environment.GetEnvironmentVariable("HAIDER_OBS_PASSWORD") ?? "";
+            if (string.IsNullOrEmpty(password)) throw new InvalidOperationException("Set HAIDER_OBS_PASSWORD to your OBS WebSocket password.");
+            var secret = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(password + auth.GetProperty("salt").GetString())));
+            identify["authentication"] = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(secret + auth.GetProperty("challenge").GetString())));
+        }
+        SendObsMessage(client, new { op = 1, d = identify });
+        _ = ReceiveObsMessage(client);
+        SendObsMessage(client, new { op = 6, d = new { requestType = "GetInputMute", requestId = "haider-mic-state", requestData = new { inputName = "Mic/Aux" } } });
+        using var stateDoc = JsonDocument.Parse(ReceiveObsMessage(client));
+        var muted = stateDoc.RootElement.GetProperty("d").GetProperty("responseData").GetProperty("inputMuted").GetBoolean();
+        SendObsMessage(client, new { op = 6, d = new { requestType = "SetInputMute", requestId = "haider-mic-toggle", requestData = new { inputName = "Mic/Aux", inputMuted = !muted } } });
+        _ = ReceiveObsMessage(client);
+        client.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", CancellationToken.None).GetAwaiter().GetResult();
+    }
+\n    private static void StartApp(string executable)
     {
         Process.Start(new ProcessStartInfo(executable) { UseShellExecute = true });
     }
