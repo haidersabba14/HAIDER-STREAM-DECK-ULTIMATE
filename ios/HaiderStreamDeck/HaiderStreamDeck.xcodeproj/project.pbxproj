@@ -7,7 +7,7 @@
   A00000000000000000000001 = { isa = PBXProject; attributes = { BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; }; buildConfigurationList = A00000000000000000000010; compatibilityVersion = "Xcode 14.0"; mainGroup = A00000000000000000000002; productRefGroup = A00000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (A00000000000000000000020,); };
   A00000000000000000000002 = { isa = PBXGroup; children = (A00000000000000000000004, A00000000000000000000005, A00000000000000000000003,); sourceTree = "<group>"; };
   A00000000000000000000003 = { isa = PBXGroup; children = (A00000000000000000000030,); name = Products; sourceTree = "<group>"; };
-  A00000000000000000000004 = { isa = PBXGroup; children = (A00000000000000000000040,); path = HaiderStreamDeck; sourceTree = "<group>"; };
+  A00000000000000000000004 = { isa = PBXGroup; children = (A00000000000000000000040,); sourceTree = "<group>"; };
   A00000000000000000000005 = { isa = PBXGroup; children = (); name = Frameworks; sourceTree = "<group>"; };
   A00000000000000000000040 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaiderStreamDeckApp.swift; sourceTree = "<group>"; };
   A00000000000000000000030 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HaiderStreamDeck.app; sourceTree = BUILT_PRODUCTS_DIR; };
