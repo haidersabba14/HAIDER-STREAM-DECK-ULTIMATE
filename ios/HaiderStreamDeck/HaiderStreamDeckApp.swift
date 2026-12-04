@@ -316,7 +316,15 @@ struct DashboardView: View {
                     toolRow("إظهار سطح المكتب","desktopcomputer","show-desktop")
                 }
                 Section("البث والتكامل") {
-                    toolRow("تشغيل OBS Studio","record.circle","open-obs")\n                    toolRow("بدء التسجيل","record.circle.fill","obs-start-recording")\n                    toolRow("إيقاف التسجيل","stop.circle.fill","obs-stop-recording")\n                    toolRow("بدء البث","dot.radiowaves.left.and.right","obs-start-stream")\n                    toolRow("إيقاف البث","stop.fill","obs-stop-stream")\n                    toolRow("كتم ميكروفون OBS","mic.slash.fill","obs-toggle-mic")\n                    toolRow("المشهد التالي","rectangle.stack.fill","obs-next-scene")\n                    toolRow("المشهد السابق","rectangle.stack","obs-previous-scene")\n                    toolRow("وضع الاستوديو","rectangle.split.2x1.fill","obs-studio-mode")
+                    toolRow("تشغيل OBS Studio","record.circle","open-obs")
+                    toolRow("بدء التسجيل","record.circle.fill","obs-start-recording")
+                    toolRow("إيقاف التسجيل","stop.circle.fill","obs-stop-recording")
+                    toolRow("بدء البث","dot.radiowaves.left.and.right","obs-start-stream")
+                    toolRow("إيقاف البث","stop.fill","obs-stop-stream")
+                    toolRow("كتم ميكروفون OBS","mic.slash.fill","obs-toggle-mic")
+                    toolRow("المشهد التالي","rectangle.stack.fill","obs-next-scene")
+                    toolRow("المشهد السابق","rectangle.stack","obs-previous-scene")
+                    toolRow("وضع الاستوديو","rectangle.split.2x1.fill","obs-studio-mode")
                     Text("تحكم OBS يتطلب تشغيل OBS Studio وتفعيل WebSocket Server من Tools → WebSocket Server Settings. المنفذ الافتراضي 4455. عيّن كلمة المرور في متغير البيئة HAIDER_OBS_PASSWORD على الكمبيوتر قبل تشغيل Companion.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
