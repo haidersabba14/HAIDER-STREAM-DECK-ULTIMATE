@@ -113,7 +113,15 @@ struct DeckCatalog {
         .init(id:"screenshot",title:"لقطة شاشة",symbol:"camera.fill",command:"screenshot",detail:"إرسال أمر Print Screen"),
         .init(id:"show-desktop",title:"سطح المكتب",symbol:"desktopcomputer",command:"show-desktop",detail:"إظهار سطح المكتب"),
         .init(id:"open-settings",title:"إعدادات Windows",symbol:"gearshape.fill",command:"open-settings",detail:"فتح إعدادات النظام"),
-        .init(id:"open-obs",title:"تشغيل OBS",symbol:"record.circle",command:"open-obs",detail:"تشغيل OBS Studio إذا كان مثبتاً")
+        .init(id:"open-obs",title:"تشغيل OBS",symbol:"record.circle",command:"open-obs",detail:"تشغيل OBS Studio إذا كان مثبتاً"),
+        .init(id:"obs-start-recording",title:"بدء التسجيل",symbol:"record.circle.fill",command:"obs-start-recording",detail:"بدء تسجيل OBS"),
+        .init(id:"obs-stop-recording",title:"إيقاف التسجيل",symbol:"stop.circle.fill",command:"obs-stop-recording",detail:"إيقاف تسجيل OBS"),
+        .init(id:"obs-start-stream",title:"بدء البث",symbol:"dot.radiowaves.left.and.right",command:"obs-start-stream",detail:"بدء بث OBS"),
+        .init(id:"obs-stop-stream",title:"إيقاف البث",symbol:"stop.fill",command:"obs-stop-stream",detail:"إيقاف بث OBS"),
+        .init(id:"obs-toggle-mic",title:"كتم ميكروفون OBS",symbol:"mic.slash.fill",command:"obs-toggle-mic",detail:"تبديل كتم الميكروفون الافتراضي"),
+        .init(id:"obs-next-scene",title:"المشهد التالي",symbol:"rectangle.stack.fill",command:"obs-next-scene",detail:"الانتقال للمشهد التالي"),
+        .init(id:"obs-previous-scene",title:"المشهد السابق",symbol:"rectangle.stack",command:"obs-previous-scene",detail:"العودة للمشهد السابق"),
+        .init(id:"obs-studio-mode",title:"وضع الاستوديو",symbol:"rectangle.split.2x1.fill",command:"obs-studio-mode",detail:"تبديل وضع الاستوديو")
     ]
     static func action(_ id: String) -> DeckAction { all.first(where: { $0.id == id }) ?? all[0] }
 }
@@ -176,7 +184,7 @@ struct DashboardView: View {
     private var homeActions: [DeckAction] {
         switch profile {
         case "الألعاب": return ["volume-up","volume-down","volume-mute","media-play-pause","open-browser","lock-pc"].map(DeckCatalog.action)
-        case "البث": return ["open-obs","media-play-pause","volume-mute","screenshot","open-explorer","lock-pc"].map(DeckCatalog.action)
+        case "البث": return ["open-obs","obs-start-recording","obs-stop-recording","obs-start-stream","obs-stop-stream","obs-toggle-mic"].map(DeckCatalog.action)
         case "الإنتاجية": return ["open-notepad","open-calculator","open-explorer","open-browser","open-task-manager","screenshot"].map(DeckCatalog.action)
         default: return ["volume-up","volume-down","volume-mute","lock-pc","open-notepad","open-obs"].map(DeckCatalog.action)
         }
@@ -308,8 +316,8 @@ struct DashboardView: View {
                     toolRow("إظهار سطح المكتب","desktopcomputer","show-desktop")
                 }
                 Section("البث والتكامل") {
-                    toolRow("تشغيل OBS Studio","record.circle","open-obs")
-                    Text("التحكم المتقدم بمشاهد OBS والتسجيل والبث يحتاج تفعيل OBS WebSocket وإعداد كلمة مرور. هذه النسخة تتيح تشغيل OBS فقط، ولا تدّعي التحكم بمشاهده قبل ربط الخدمة.")
+                    toolRow("تشغيل OBS Studio","record.circle","open-obs")\n                    toolRow("بدء التسجيل","record.circle.fill","obs-start-recording")\n                    toolRow("إيقاف التسجيل","stop.circle.fill","obs-stop-recording")\n                    toolRow("بدء البث","dot.radiowaves.left.and.right","obs-start-stream")\n                    toolRow("إيقاف البث","stop.fill","obs-stop-stream")\n                    toolRow("كتم ميكروفون OBS","mic.slash.fill","obs-toggle-mic")\n                    toolRow("المشهد التالي","rectangle.stack.fill","obs-next-scene")\n                    toolRow("المشهد السابق","rectangle.stack","obs-previous-scene")\n                    toolRow("وضع الاستوديو","rectangle.split.2x1.fill","obs-studio-mode")
+                    Text("تحكم OBS يتطلب تشغيل OBS Studio وتفعيل WebSocket Server من Tools → WebSocket Server Settings. المنفذ الافتراضي 4455. عيّن كلمة المرور في متغير البيئة HAIDER_OBS_PASSWORD على الكمبيوتر قبل تشغيل Companion.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Section("الذكاء الاصطناعي") {
