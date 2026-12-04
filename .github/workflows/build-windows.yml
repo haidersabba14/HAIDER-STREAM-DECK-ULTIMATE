@@ -1,0 +1,21 @@
+name: Build Windows Companion
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['windows/**', '.github/workflows/build-windows.yml']
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish single-file EXE
+        run: dotnet publish windows/HaiderStreamDeck.Companion/HaiderStreamDeck.Companion.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HAIDER-STREAM-DECK-COMPANION-WINDOWS
+          path: windows/HaiderStreamDeck.Companion/bin/Release/net8.0-windows/win-x64/publish/*.exe
+          if-no-files-found: error
