@@ -211,7 +211,8 @@ internal static class Program
             using var changed = ObsCall(client, "SetStudioModeEnabled", new { studioModeEnabled = !enabled });
         }
     }
-\n    private static void ObsRequest(string requestType, object? requestData = null)
+
+    private static void ObsRequest(string requestType, object? requestData = null)
     {
         using var client = new ClientWebSocket();
         client.ConnectAsync(new Uri(Environment.GetEnvironmentVariable("HAIDER_OBS_URL") ?? "ws://127.0.0.1:4455"), CancellationToken.None).GetAwaiter().GetResult();
@@ -287,7 +288,8 @@ internal static class Program
         _ = ReceiveObsMessage(client);
         client.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", CancellationToken.None).GetAwaiter().GetResult();
     }
-\n    private static void StartApp(string executable)
+
+    private static void StartApp(string executable)
     {
         Process.Start(new ProcessStartInfo(executable) { UseShellExecute = true });
     }
